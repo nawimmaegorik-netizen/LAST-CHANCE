@@ -15,9 +15,9 @@ const CARD_POOL := [
     {"name":"CROWN", "power":6, "kind":"normal", "description":"Важка перевага"},
     {"name":"MIRROR", "power":2, "kind":"mirror", "description":"Отримує +2, якщо суперник сильніший"},
     {"name":"VOID", "power":3, "kind":"void", "description":"Нейтралізує бонус суперника"},
-    {"name":"ORACLE", "power":1, "kind":"oracle", "description":"Показує підказку про суперника"},
+    {"name":"ORACLE", "power":1, "kind":"oracle", "description":"Отримує +2 сили проти особливої карти"},
     {"name":"JESTER", "power":4, "kind":"jester", "description":"Випадковий бонус або штраф"},
-    {"name":"DEBT", "power":5, "kind":"debt", "description":"Сильна карта з ціною"},
+    {"name":"DEBT", "power":5, "kind":"debt", "description":"Отримує +3 сили, але коштує 1 витривалість"},
     {"name":"FATE", "power":3, "kind":"fate", "description":"Мінлива сила"}
 ]
 
@@ -69,6 +69,10 @@ func _build_interface() -> void:
 
     var root := VBoxContainer.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.offset_left = 28
+    root.offset_top = 20
+    root.offset_right = -28
+    root.offset_bottom = -20
     root.add_theme_constant_override("separation", 12)
     root.add_theme_constant_override("margin_left", 28)
     root.add_theme_constant_override("margin_right", 28)
@@ -196,6 +200,9 @@ func _start_round() -> void:
     player_hand.clear()
     rival_hand.clear()
     var deck: Array[Dictionary] = []
+    if CARD_POOL.size() != STARTING_DECK_SIZE:
+        push_error("CARD_POOL must contain exactly STARTING_DECK_SIZE cards.")
+        return
     for card in CARD_POOL:
         deck.append(card.duplicate(true))
     deck.shuffle()
@@ -256,6 +263,10 @@ func _choose_card(index: int) -> void:
         r_power = int(rival_card.power)
     if rival_card.kind == "void":
         p_power = int(player_card.power)
+    if player_card.kind == "oracle" and rival_card.kind != "normal":
+        p_power += 2
+    if rival_card.kind == "oracle" and player_card.kind != "normal":
+        r_power += 2
     if player_card.kind == "jester":
         p_power += rng.randi_range(-1, 2)
     if rival_card.kind == "jester":
@@ -265,9 +276,11 @@ func _choose_card(index: int) -> void:
     if rival_card.kind == "fate":
         r_power = rng.randi_range(1, 6)
     if player_card.kind == "debt":
-        p_power += 1
+        p_power += 3
+        player_stamina = max(0, player_stamina - 1)
     if rival_card.kind == "debt":
-        r_power += 1
+        r_power += 3
+        rival_stamina = max(0, rival_stamina - 1)
 
     rival_card_label.text = "СУПЕРНИК: %s  ·  СИЛА %d" % [rival_card.name, r_power]
     player_card_label.text = "ТВОЯ КАРТА: %s  ·  СИЛА %d" % [player_card.name, p_power]
@@ -334,9 +347,13 @@ func _finish_match() -> void:
         status_label.text = "ТИ ПЕРЕМІГ. Казино запам'ятало твій вибір."
         tokens += 10
     elif rival_stamina > player_stamina:
-        status_label.text = "ТИ ПРОГРАВ. Матч буде перезапущено."
+        status_label.text = "ТИ ПРОГРАВ. Новий матч почнеться за 3 секунди."
         tokens = max(0, tokens - ROUND_STAKE)
     else:
         status_label.text = "НІЧИЯ. Казино не віддає перевагу нікому."
-    log_label.text = "Результат: %d перемог проти %d. Натисни «НОВИЙ МАТЧ»." % [player_wins, rival_wins]
+    log_label.text = "Результат: %d перемог проти %d." % [player_wins, rival_wins]
     _refresh_ui()
+    if player_stamina < rival_stamina:
+        await get_tree().create_timer(3.0).timeout
+        if match_over and player_stamina < rival_stamina:
+            _new_match()
