@@ -288,13 +288,13 @@ func _choose_card(index: int) -> void:
     if p_power > r_power:
         player_wins += 1
         rival_stamina = max(0, rival_stamina - 1)
-        tokens += ROUND_STAKE
-        result = "Ти виграв раунд. +%d очок." % ROUND_STAKE
+        score += ROUND_REWARD
+        result = "Ти виграв раунд. +%d очок." % ROUND_REWARD
     elif r_power > p_power:
         rival_wins += 1
         player_stamina = max(0, player_stamina - 1)
-        tokens = max(0, tokens - ROUND_STAKE)
-        result = "Суперник виграв раунд. Цього разу без очок." % ROUND_STAKE
+        
+        result = "Суперник виграв раунд. Цього разу без очок."
     else:
         result = "Нічия. Ніхто не отримує переваги."
     log_label.text = "%s  |  %s проти %s" % [result, player_card.name, rival_card.name]
@@ -348,7 +348,7 @@ func _finish_match() -> void:
         score += 10
     elif rival_stamina > player_stamina:
         status_label.text = "ТИ ПРОГРАВ. Новий матч почнеться за 3 секунди."
-        tokens = max(0, tokens - ROUND_STAKE)
+        score = max(0, tokens - ROUND_REWARD)
     else:
         status_label.text = "НІЧИЯ. Зала не віддає перевагу нікому."
     log_label.text = "Результат: %d перемог проти %d." % [player_wins, rival_wins]
