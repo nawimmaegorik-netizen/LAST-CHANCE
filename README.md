@@ -10,7 +10,7 @@ An original Godot 4 mobile-first card-game prototype for the fictional game mode
 - Local heuristic opponent.
 - Card effects: Mirror, Void, Oracle, Jester, Debt, Fate.
 - One-use Eye of Truth item.
-- Fictional points only; no real-money betting or prizes.
+- Non-redeemable in-game score points; no wagers, real-money betting, or prizes.
 - A lost match automatically restarts after a short result screen.
 
 ## Run
@@ -24,8 +24,8 @@ The GitHub Actions workflow **Build Android APK** exports a debug APK on every p
 The APK is a test build, not a Play Store release.
 
 ## Prototype rules / temporary balance assumptions
-- Losing a round costs 1 stamina and 5 fictional points.
-- Winning a round grants 5 fictional points.
+- Losing a round costs 1 stamina; no points are wagered or deducted.
+- Winning a round grants 5 score points.
 - Debt grants +3 power and costs 1 stamina.
 - Oracle gains +2 power against a special card.
 - The match ends after three rounds or when either side reaches zero stamina.
