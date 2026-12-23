@@ -1,4 +1,4 @@
-# LAST CHANCE — Prototype 0.2
+# LAST CHANCE — Prototype 0.3
 
 An original Godot 4 mobile-first card-game prototype for the fictional game mode ZERO CHANCE.
 
@@ -8,22 +8,26 @@ An original Godot 4 mobile-first card-game prototype for the fictional game mode
 - A 12-card pool; each side receives 3 cards per round.
 - Three-round match.
 - Local heuristic opponent.
-- Mystical card effects: Mirror, Void, Jester, Debt, Fate.
+- Card effects: Mirror, Void, Oracle, Jester, Debt, Fate.
 - One-use Eye of Truth item.
-- Fictional tokens only; no real-money betting.
-- Match restart button.
+- Fictional points only; no real-money betting or prizes.
+- A lost match automatically restarts after a short result screen.
 
 ## Run
 1. Install Godot 4.3 or later.
 2. Import this folder using project.godot.
 3. Press F6/F5 or use Project > Run.
 
-## Android
-Open the project in Godot 4, install Android build templates and configure the Android SDK/JDK in Editor Settings. Then create an Android export preset and export an APK. This source archive is not an APK.
+## Android APK
+The GitHub Actions workflow **Build Android APK** exports a debug APK on every push to `main`, and can also be started manually from the Actions tab. Download the `LAST-CHANCE-Android-debug` artifact from a successful run.
+
+The APK is a test build, not a Play Store release.
 
 ## Prototype rules / temporary balance assumptions
-- Losing a round costs 1 stamina and 5 fictional tokens.
-- Winning a round grants 5 fictional tokens.
+- Losing a round costs 1 stamina and 5 fictional points.
+- Winning a round grants 5 fictional points.
+- Debt grants +3 power and costs 1 stamina.
+- Oracle gains +2 power against a special card.
 - The match ends after three rounds or when either side reaches zero stamina.
 - Higher remaining stamina wins the match.
 These values are provisional for playtesting and should be balanced after feedback.
