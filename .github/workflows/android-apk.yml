@@ -71,7 +71,8 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p builds
-          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" builds/LAST-CHANCE-debug.apk
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" builds/LAST-CHANCE-debug.apk 2>&1 | tee export.log
+          cat export.log
           test -s builds/LAST-CHANCE-debug.apk
 
       - name: Upload APK
