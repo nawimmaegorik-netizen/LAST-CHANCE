@@ -15,11 +15,20 @@ const CARD_POOL := [
     {"name":"CROWN", "power":6, "kind":"normal", "description":"Важка перевага"},
     {"name":"MIRROR", "power":2, "kind":"mirror", "description":"Отримує +2, якщо суперник сильніший"},
     {"name":"VOID", "power":3, "kind":"void", "description":"Нейтралізує бонус суперника"},
-    {"name":"ORACLE", "power":1, "kind":"oracle", "description":"Отримує +2 сили проти особливої карти"},
+    {"name":"ORACLE", "power":1, "kind":"oracle", "description":"Отримує +2 проти особливої карти"},
     {"name":"JESTER", "power":4, "kind":"jester", "description":"Випадковий бонус або штраф"},
-    {"name":"DEBT", "power":5, "kind":"debt", "description":"Отримує +3 сили, але коштує 1 витривалість"},
-    {"name":"FATE", "power":3, "kind":"fate", "description":"Мінлива сила"}
+    {"name":"DEBT", "power":5, "kind":"debt", "description":"+3 сили, але -1 витривалість"},
+    {"name":"FATE", "power":3, "kind":"fate", "description":"Сила змінюється випадково"}
 ]
+
+const BG := Color("#090b0e")
+const PANEL := Color("#11171c")
+const PANEL_LIGHT := Color("#1b252b")
+const GOLD := Color("#d5b27a")
+const PALE := Color("#e8e0d2")
+const MUTED := Color("#89949a")
+const RED := Color("#9b514b")
+const TEAL := Color("#6f9c91")
 
 var rng := RandomNumberGenerator.new()
 var player_hand: Array[Dictionary] = []
@@ -33,9 +42,13 @@ var rival_wins := 0
 var eye_used := false
 var match_over := false
 var busy := false
+var selected_index := -1
+var planned_rival_card: Dictionary = {}
+
 var status_label: Label
 var round_label: Label
-var stamina_label: Label
+var player_stamina_label: Label
+var rival_stamina_label: Label
 var score_label: Label
 var rival_card_label: Label
 var player_card_label: Label
@@ -43,9 +56,10 @@ var hand_box: HBoxContainer
 var log_label: Label
 var eye_button: Button
 var restart_button: Button
-var selected_index := -1
-var planned_rival_card: Dictionary = {}
 var action_row: HBoxContainer
+var card_buttons: Array[Button] = []
+var result_panel: PanelContainer
+var table_panel: PanelContainer
 
 func _ready() -> void:
     rng.randomize()
@@ -54,78 +68,132 @@ func _ready() -> void:
 
 func _build_interface() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var bg := ColorRect.new()
-    bg.color = Color("#100d0d")
-    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(bg)
+    var background := ColorRect.new()
+    background.color = BG
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(background)
 
-    var glow := ColorRect.new()
-    glow.color = Color("#241715")
-    glow.anchor_left = 0.06
-    glow.anchor_top = 0.08
-    glow.anchor_right = 0.94
-    glow.anchor_bottom = 0.94
-    add_child(glow)
+    var back_glow := ColorRect.new()
+    back_glow.color = Color("#171c20")
+    back_glow.anchor_left = 0.08
+    back_glow.anchor_top = 0.0
+    back_glow.anchor_right = 0.92
+    back_glow.anchor_bottom = 1.0
+    add_child(back_glow)
+
+    var top_line := ColorRect.new()
+    top_line.color = Color("#806746")
+    top_line.anchor_left = 0.08
+    top_line.anchor_right = 0.92
+    top_line.offset_top = 2
+    top_line.offset_bottom = 3
+    top_line.custom_minimum_size.y = 1
+    add_child(top_line)
+
+    var margin := MarginContainer.new()
+    margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    margin.add_theme_constant_override("margin_left", 42)
+    margin.add_theme_constant_override("margin_right", 42)
+    margin.add_theme_constant_override("margin_top", 22)
+    margin.add_theme_constant_override("margin_bottom", 20)
+    add_child(margin)
 
     var root := VBoxContainer.new()
-    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    root.offset_left = 28
-    root.offset_top = 20
-    root.offset_right = -28
-    root.offset_bottom = -20
-    root.add_theme_constant_override("separation", 12)
-    root.add_theme_constant_override("margin_left", 28)
-    root.add_theme_constant_override("margin_right", 28)
-    root.add_theme_constant_override("margin_top", 20)
-    root.add_theme_constant_override("margin_bottom", 20)
-    add_child(root)
+    root.add_theme_constant_override("separation", 13)
+    margin.add_child(root)
 
     var header := HBoxContainer.new()
+    header.custom_minimum_size.y = 42
     root.add_child(header)
-    var title := _label("LAST CHANCE", 28, Color("#e7c9a0"))
-    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    header.add_child(title)
-    round_label = _label("РАУНД 1 / 3", 18, Color("#c18b68"))
+
+    var title_column := VBoxContainer.new()
+    title_column.add_theme_constant_override("separation", 0)
+    title_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(title_column)
+    var title := _label("LAST CHANCE", 25, PALE)
+    title.add_theme_font_size_override("font_size", 25)
+    title_column.add_child(title)
+    var subtitle := _label("ZERO CHANCE  /  PRIVATE TABLE", 9, GOLD)
+    subtitle.add_theme_color_override("font_color", GOLD)
+    title_column.add_child(subtitle)
+
+    round_label = _label("ROUND 01 / 03", 13, GOLD)
+    round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     header.add_child(round_label)
 
-    var info := HBoxContainer.new()
-    root.add_child(info)
-    stamina_label = _label("", 17, Color("#e5d9c8"))
-    stamina_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    info.add_child(stamina_label)
-    score_label = _label("", 17, Color("#d8b66d"))
-    info.add_child(score_label)
+    var stats := HBoxContainer.new()
+    stats.add_theme_constant_override("separation", 10)
+    stats.custom_minimum_size.y = 56
+    root.add_child(stats)
+    stats.add_child(_make_stat_panel("YOU", "5", "STAMINA", true))
+    stats.add_child(_make_stat_panel("OPPONENT", "5", "STAMINA", false))
+    stats.add_child(_make_score_panel())
 
-    var table := PanelContainer.new()
-    table.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    table.add_theme_stylebox_override("panel", _panel_style("#201817", "#6d4637", 18))
-    root.add_child(table)
-    var table_col := VBoxContainer.new()
-    table_col.add_theme_constant_override("separation", 10)
-    table.add_child(table_col)
+    table_panel = PanelContainer.new()
+    table_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    table_panel.add_theme_stylebox_override("panel", _style(PANEL, "#38434a", 18, 1))
+    root.add_child(table_panel)
 
-    var rival_name := _label("НЕВІДОМИЙ СУПЕРНИК", 16, Color("#bd8c75"))
+    var table := VBoxContainer.new()
+    table.add_theme_constant_override("separation", 8)
+    table_panel.add_child(table)
+
+    var rival_header := HBoxContainer.new()
+    rival_header.alignment = BoxContainer.ALIGNMENT_CENTER
+    table.add_child(rival_header)
+    var rival_name := _label("THE OTHER SIDE", 12, Color("#c4a78d"))
     rival_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    table_col.add_child(rival_name)
-    rival_card_label = _label("▰   Його карта ще прихована   ▰", 23, Color("#c7b4a1"))
-    rival_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    rival_card_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    table_col.add_child(rival_card_label)
+    rival_header.add_child(rival_name)
 
-    var divider := HSeparator.new()
-    table_col.add_child(divider)
-    player_card_label = _label("ОБЕРИ КАРТУ", 20, Color("#e4c9a7"))
+    var rival_stage := CenterContainer.new()
+    rival_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    table.add_child(rival_stage)
+    var rival_visual := VBoxContainer.new()
+    rival_visual.alignment = BoxContainer.ALIGNMENT_CENTER
+    rival_visual.add_theme_constant_override("separation", 3)
+    rival_stage.add_child(rival_visual)
+    var sigil := _label("◈", 48, Color("#79685a"))
+    sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    rival_visual.add_child(sigil)
+    rival_card_label = _label("A presence watches from the dark", 13, MUTED)
+    rival_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    rival_visual.add_child(rival_card_label)
+
+    var divider_row := HBoxContainer.new()
+    divider_row.add_theme_constant_override("separation", 10)
+    table.add_child(divider_row)
+    var left_rule := ColorRect.new()
+    left_rule.color = Color("#4b4035")
+    left_rule.custom_minimum_size = Vector2(0, 1)
+    left_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    divider_row.add_child(left_rule)
+    var middle_mark := _label("CHOOSE YOUR CARD", 10, GOLD)
+    middle_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    divider_row.add_child(middle_mark)
+    var right_rule := ColorRect.new()
+    right_rule.color = Color("#4b4035")
+    right_rule.custom_minimum_size = Vector2(0, 1)
+    right_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    divider_row.add_child(right_rule)
+
+    player_card_label = _label("YOUR HAND", 11, MUTED)
     player_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    table_col.add_child(player_card_label)
+    table.add_child(player_card_label)
+
+    var hand_center := CenterContainer.new()
+    hand_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    table.add_child(hand_center)
     hand_box = HBoxContainer.new()
     hand_box.alignment = BoxContainer.ALIGNMENT_CENTER
-    hand_box.add_theme_constant_override("separation", 14)
-    table_col.add_child(hand_box)
+    hand_box.add_theme_constant_override("separation", 16)
+    hand_center.add_child(hand_box)
 
-    status_label = _label("Твій хід.", 16, Color("#d8c8b7"))
+    status_label = _label("Choose one card.", 14, PALE)
     status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     root.add_child(status_label)
-    log_label = _label("У цій залі кожен вибір має наслідки.", 13, Color("#947f70"))
+
+    log_label = _label("The room is quiet. The table is waiting.", 10, MUTED)
     log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     root.add_child(log_label)
 
@@ -133,47 +201,92 @@ func _build_interface() -> void:
     action_row.alignment = BoxContainer.ALIGNMENT_CENTER
     action_row.add_theme_constant_override("separation", 12)
     root.add_child(action_row)
+
     eye_button = Button.new()
-    eye_button.text = "ОКО ПРАВДИ"
-    eye_button.custom_minimum_size = Vector2(180, 48)
+    eye_button.text = "EYE OF TRUTH"
+    eye_button.custom_minimum_size = Vector2(176, 42)
     eye_button.pressed.connect(_use_eye)
+    _style_button(eye_button, false)
     action_row.add_child(eye_button)
+
     restart_button = Button.new()
-    restart_button.text = "НОВИЙ МАТЧ"
-    restart_button.custom_minimum_size = Vector2(180, 48)
+    restart_button.text = "RESTART MATCH"
+    restart_button.custom_minimum_size = Vector2(176, 42)
     restart_button.pressed.connect(_new_match)
+    _style_button(restart_button, true)
     action_row.add_child(restart_button)
 
-    _style_button(eye_button)
-    _style_button(restart_button)
+func _make_stat_panel(caption: String, value: String, suffix: String, is_player: bool) -> Control:
+    var panel := PanelContainer.new()
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.add_theme_stylebox_override("panel", _style("#131a1f", "#303b40", 9, 1))
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    panel.add_child(row)
+    var col := VBoxContainer.new()
+    col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    col.add_theme_constant_override("separation", 0)
+    row.add_child(col)
+    var top := _label(caption, 9, MUTED)
+    col.add_child(top)
+    var value_label := _label(value, 20, PALE if is_player else Color("#c5a18e"))
+    col.add_child(value_label)
+    if is_player:
+        player_stamina_label = value_label
+    else:
+        rival_stamina_label = value_label
+    var small := _label(suffix, 8, GOLD)
+    small.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    row.add_child(small)
+    return panel
 
-func _label(text_value: String, size: int, color: Color) -> Label:
+func _make_score_panel() -> Control:
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size.x = 150
+    panel.add_theme_stylebox_override("panel", _style("#211c17", "#6b583e", 9, 1))
+    var row := HBoxContainer.new()
+    row.alignment = BoxContainer.ALIGNMENT_CENTER
+    row.add_theme_constant_override("separation", 8)
+    panel.add_child(row)
+    var label_col := VBoxContainer.new()
+    label_col.add_theme_constant_override("separation", 0)
+    row.add_child(label_col)
+    label_col.add_child(_label("TABLE SCORE", 9, MUTED))
+    score_label = _label("000", 20, GOLD)
+    label_col.add_child(score_label)
+    return panel
+
+func _label(value: String, size: int, color: Color) -> Label:
     var label := Label.new()
-    label.text = text_value
+    label.text = value
     label.add_theme_font_size_override("font_size", size)
     label.add_theme_color_override("font_color", color)
     label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     return label
 
-func _panel_style(fill: String, border: String, radius: int) -> StyleBoxFlat:
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(fill)
-    style.border_color = Color(border)
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(radius)
-    style.content_margin_left = 18
-    style.content_margin_right = 18
-    style.content_margin_top = 14
-    style.content_margin_bottom = 14
-    return style
+func _style(fill: String, border: String, radius: int, border_width: int = 1) -> StyleBoxFlat:
+    var box := StyleBoxFlat.new()
+    box.bg_color = Color(fill)
+    box.border_color = Color(border)
+    box.set_border_width_all(border_width)
+    box.set_corner_radius_all(radius)
+    box.content_margin_left = 14
+    box.content_margin_right = 14
+    box.content_margin_top = 9
+    box.content_margin_bottom = 9
+    return box
 
-func _style_button(button: Button) -> void:
-    button.add_theme_font_size_override("font_size", 15)
-    button.add_theme_color_override("font_color", Color("#f0dfc8"))
-    button.add_theme_stylebox_override("normal", _panel_style("#493026", "#a06a4e", 10))
-    button.add_theme_stylebox_override("hover", _panel_style("#68432f", "#d19a68", 10))
-    button.add_theme_stylebox_override("pressed", _panel_style("#30201c", "#d19a68", 10))
-    button.add_theme_stylebox_override("disabled", _panel_style("#28201d", "#55443c", 10))
+func _style_button(button: Button, secondary: bool) -> void:
+    button.add_theme_font_size_override("font_size", 11)
+    button.add_theme_color_override("font_color", PALE)
+    button.add_theme_color_override("font_hover_color", Color("#fff4df"))
+    var fill := "#1b2529" if secondary else "#59452f"
+    var border := "#52615e" if secondary else "#b08a55"
+    button.add_theme_stylebox_override("normal", _style(fill, border, 8, 1))
+    button.add_theme_stylebox_override("hover", _style("#2c393b" if secondary else "#755b39", "#d0b078", 8, 1))
+    button.add_theme_stylebox_override("pressed", _style("#101719", "#d0b078", 8, 1))
+    button.add_theme_stylebox_override("disabled", _style("#171c1e", "#343b3c", 8, 1))
 
 func _new_match() -> void:
     for child in action_row.get_children():
@@ -188,7 +301,7 @@ func _new_match() -> void:
     eye_used = false
     match_over = false
     busy = false
-    log_label.text = "Матч розпочато. Нагорода за перемогу в раунді: %d очок." % ROUND_REWARD
+    log_label.text = "A new match begins. Round victory: +%d score." % ROUND_REWARD
     _start_round()
 
 func _start_round() -> void:
@@ -211,39 +324,55 @@ func _start_round() -> void:
         rival_hand.append(deck.pop_back())
     planned_rival_card = _ai_choose_card()
     _refresh_ui()
-    status_label.text = "Обери одну з трьох карт. Суперник уже думає."
-    rival_card_label.text = "▰   Карта суперника прихована   ▰"
-    player_card_label.text = "ОБЕРИ КАРТУ"
+    status_label.text = "Choose one of your three cards."
+    rival_card_label.text = "A presence watches from the dark"
+    player_card_label.text = "YOUR HAND"
+    _animate_table()
+
+func _animate_table() -> void:
+    table_panel.modulate.a = 0.72
+    var tween := create_tween()
+    tween.tween_property(table_panel, "modulate:a", 1.0, 0.24)
 
 func _refresh_ui() -> void:
-    round_label.text = "РАУНД %d / %d" % [round_index, MATCH_ROUNDS]
-    stamina_label.text = "ТВОЯ ВИТРИВАЛІСТЬ  %d     СУПЕРНИК  %d" % [player_stamina, rival_stamina]
-    score_label.text = "ОЧКИ  %d" % score
-    eye_button.disabled = eye_used or match_over
+    round_label.text = "ROUND %02d / %02d" % [round_index, MATCH_ROUNDS]
+    player_stamina_label.text = str(player_stamina)
+    rival_stamina_label.text = str(rival_stamina)
+    score_label.text = "%03d" % score
+    eye_button.disabled = eye_used or match_over or busy
     for child in hand_box.get_children():
         child.queue_free()
+    card_buttons.clear()
     for i in range(player_hand.size()):
         var card: Dictionary = player_hand[i]
         var b := Button.new()
-        b.custom_minimum_size = Vector2(155, 112)
-        b.text = "%s\n\nСИЛА  %d\n%s" % [card.name, card.power, _kind_short(card.kind)]
-        b.add_theme_font_size_override("font_size", 16)
-        b.add_theme_color_override("font_color", Color("#f2dfc4"))
-        b.add_theme_stylebox_override("normal", _panel_style("#342522", "#98674d", 12))
-        b.add_theme_stylebox_override("hover", _panel_style("#51372d", "#d0a078", 12))
+        b.custom_minimum_size = Vector2(190, 154)
+        b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        b.text = "%s\n\n%d\n%s\n\n%s" % [card.name, card.power, _kind_short(card.kind), card.description]
+        b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+        b.add_theme_font_size_override("font_size", 12)
+        b.add_theme_color_override("font_color", PALE)
+        b.add_theme_color_override("font_hover_color", Color("#fff4df"))
+        var border := "#b08a55" if selected_index == i else "#56605c"
+        var fill := "#3a3025" if selected_index == i else "#20292c"
+        b.add_theme_stylebox_override("normal", _style(fill, border, 11, 2 if selected_index == i else 1))
+        b.add_theme_stylebox_override("hover", _style("#3b3d34", "#c5a36d", 11, 2))
+        b.add_theme_stylebox_override("pressed", _style("#493b2b", "#d7b87d", 11, 2))
+        b.add_theme_stylebox_override("disabled", _style("#171d20", "#30393b", 11, 1))
         b.pressed.connect(_choose_card.bind(i))
         b.disabled = busy or match_over
         hand_box.add_child(b)
+        card_buttons.append(b)
 
 func _kind_short(kind: String) -> String:
     match kind:
-        "mirror": return "ДЗЕРКАЛО"
-        "void": return "ПУСТОТА"
-        "oracle": return "ПРОРОЦТВО"
-        "jester": return "БЛАЗЕНЬ"
-        "debt": return "БОРГ"
-        "fate": return "ДОЛЯ"
-        _: return "ЗВИЧАЙНА"
+        "mirror": return "MIRROR"
+        "void": return "VOID"
+        "oracle": return "ORACLE"
+        "jester": return "JESTER"
+        "debt": return "DEBT"
+        "fate": return "FATE"
+        _: return "STANDARD"
 
 func _choose_card(index: int) -> void:
     if busy or match_over or index < 0 or index >= player_hand.size():
@@ -282,31 +411,31 @@ func _choose_card(index: int) -> void:
         r_power += 3
         rival_stamina = max(0, rival_stamina - 1)
 
-    rival_card_label.text = "СУПЕРНИК: %s  ·  СИЛА %d" % [rival_card.name, r_power]
-    player_card_label.text = "ТВОЯ КАРТА: %s  ·  СИЛА %d" % [player_card.name, p_power]
+    rival_card_label.text = "REVEALED  /  %s  ·  POWER %d" % [rival_card.name, r_power]
+    player_card_label.text = "YOUR PLAY  /  %s  ·  POWER %d" % [player_card.name, p_power]
     var result := ""
     if p_power > r_power:
         player_wins += 1
         rival_stamina = max(0, rival_stamina - 1)
         score += ROUND_REWARD
-        result = "Ти виграв раунд. +%d очок." % ROUND_REWARD
+        result = "You win this round. +%d score." % ROUND_REWARD
     elif r_power > p_power:
         rival_wins += 1
         player_stamina = max(0, player_stamina - 1)
-        
-        result = "Суперник виграв раунд. Цього разу без очок."
+        result = "The opponent wins this round."
     else:
-        result = "Нічия. Ніхто не отримує переваги."
-    log_label.text = "%s  |  %s проти %s" % [result, player_card.name, rival_card.name]
-    status_label.text = "Раунд завершено."
+        result = "Draw. Neither side gains an advantage."
+
+    log_label.text = "%s  /  %s against %s" % [result, player_card.name, rival_card.name]
+    status_label.text = "THE ROUND IS DECIDED"
     _refresh_ui()
     if player_stamina <= 0 or rival_stamina <= 0 or round_index >= MATCH_ROUNDS:
         _finish_match()
     else:
         var next_button := Button.new()
-        next_button.text = "НАСТУПНИЙ РАУНД"
-        next_button.custom_minimum_size = Vector2(220, 48)
-        _style_button(next_button)
+        next_button.text = "CONTINUE  →"
+        next_button.custom_minimum_size = Vector2(176, 42)
+        _style_button(next_button, false)
         next_button.pressed.connect(func():
             next_button.queue_free()
             busy = false
@@ -316,15 +445,15 @@ func _choose_card(index: int) -> void:
 
 func _ai_choose_card() -> Dictionary:
     var best: Dictionary = rival_hand[0]
-    var best_score := -999
+    var best_score := -999.0
     for card in rival_hand:
-        var score := int(card.power) + rng.randf_range(-1.2, 1.2)
+        var candidate_score := float(card.power) + rng.randf_range(-1.2, 1.2)
         if card.kind == "mirror":
-            score += 0.8
+            candidate_score += 0.8
         if card.kind == "oracle":
-            score -= 0.2
-        if score > best_score:
-            best_score = score
+            candidate_score -= 0.2
+        if candidate_score > best_score:
+            best_score = candidate_score
             best = card
     return best
 
@@ -332,9 +461,9 @@ func _use_eye() -> void:
     if eye_used or match_over or busy:
         return
     eye_used = true
-    var predicted: Dictionary = planned_rival_card
-    status_label.text = "ОКО ПРАВДИ: помічено карту %s із базовою силою %d." % [predicted.name, predicted.power]
-    log_label.text = "Підказка не гарантує перемогу."
+    status_label.text = "THE EYE REVEALS A TRACE"
+    rival_card_label.text = "SIGNAL: %s  /  BASE POWER %d" % [planned_rival_card.name, planned_rival_card.power]
+    log_label.text = "The vision is incomplete. It does not promise victory."
     _refresh_ui()
 
 func _finish_match() -> void:
@@ -344,14 +473,13 @@ func _finish_match() -> void:
         if child is Button:
             child.disabled = true
     if player_stamina > rival_stamina:
-        status_label.text = "ТИ ПЕРЕМІГ. Зала запам'ятала твій вибір."
+        status_label.text = "VICTORY  /  THE ROOM REMEMBERS"
         score += 10
     elif rival_stamina > player_stamina:
-        status_label.text = "ТИ ПРОГРАВ. Новий матч почнеться за 3 секунди."
-
+        status_label.text = "DEFEAT  /  THE TABLE FALLS SILENT"
     else:
-        status_label.text = "НІЧИЯ. Зала не віддає перевагу нікому."
-    log_label.text = "Результат: %d перемог проти %d." % [player_wins, rival_wins]
+        status_label.text = "DRAW  /  NO ONE CLAIMS THE TABLE"
+    log_label.text = "FINAL SCORE  /  YOU %d  —  OPPONENT %d" % [player_wins, rival_wins]
     _refresh_ui()
     if player_stamina < rival_stamina:
         await get_tree().create_timer(3.0).timeout
