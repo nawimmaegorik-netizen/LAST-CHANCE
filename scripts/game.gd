@@ -36,7 +36,7 @@ var busy := false
 var status_label: Label
 var round_label: Label
 var stamina_label: Label
-var token_label: Label
+var score_label: Label
 var rival_card_label: Label
 var player_card_label: Label
 var hand_box: HBoxContainer
@@ -93,8 +93,8 @@ func _build_interface() -> void:
     stamina_label = _label("", 17, Color("#e5d9c8"))
     stamina_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     info.add_child(stamina_label)
-    token_label = _label("", 17, Color("#d8b66d"))
-    info.add_child(token_label)
+    score_label = _label("", 17, Color("#d8b66d"))
+    info.add_child(score_label)
 
     var table := PanelContainer.new()
     table.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -218,7 +218,7 @@ func _start_round() -> void:
 func _refresh_ui() -> void:
     round_label.text = "РАУНД %d / %d" % [round_index, MATCH_ROUNDS]
     stamina_label.text = "ТВОЯ ВИТРИВАЛІСТЬ  %d     СУПЕРНИК  %d" % [player_stamina, rival_stamina]
-    token_label.text = "ОЧКИ  %d" % score
+    score_label.text = "ОЧКИ  %d" % score
     eye_button.disabled = eye_used or match_over
     for child in hand_box.get_children():
         child.queue_free()
@@ -348,7 +348,7 @@ func _finish_match() -> void:
         score += 10
     elif rival_stamina > player_stamina:
         status_label.text = "ТИ ПРОГРАВ. Новий матч почнеться за 3 секунди."
-        score = max(0, tokens - ROUND_REWARD)
+
     else:
         status_label.text = "НІЧИЯ. Зала не віддає перевагу нікому."
     log_label.text = "Результат: %d перемог проти %d." % [player_wins, rival_wins]
