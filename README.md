@@ -21,7 +21,7 @@ An original Godot 4 mobile-first card-game prototype for the fictional game mode
 ## Android APK
 The GitHub Actions workflow **Build Android APK** exports a debug APK on every push to `main`, and can also be started manually from the Actions tab. Download the `LAST-CHANCE-Android-debug` artifact from a successful run.
 
-The APK is a test build, not a Play Store release.
+The APK is a test build, not a Play Store release. CI uses a temporary debug signing key; it is not intended for publishing.
 
 ## Prototype rules / temporary balance assumptions
 - Losing a round costs 1 stamina; no points are wagered or deducted.
