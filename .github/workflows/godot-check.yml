@@ -1,0 +1,28 @@
+name: Godot project validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.3
+        run: |
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+      - name: Import and parse project
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee godot-check.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" godot-check.log; then
+            echo "Godot reported project errors."
+            exit 1
+          fi
