@@ -4,7 +4,7 @@ const STARTING_STAMINA := 5
 const STARTING_DECK_SIZE := 12
 const CARDS_PER_HAND := 3
 const MATCH_ROUNDS := 3
-const ROUND_STAKE := 5
+const ROUND_REWARD := 5
 
 const CARD_POOL := [
     {"name":"ASH", "power":1, "kind":"normal", "description":"Тиха карта"},
@@ -26,7 +26,7 @@ var player_hand: Array[Dictionary] = []
 var rival_hand: Array[Dictionary] = []
 var player_stamina := STARTING_STAMINA
 var rival_stamina := STARTING_STAMINA
-var tokens := 20
+var score := 0
 var round_index := 0
 var player_wins := 0
 var rival_wins := 0
@@ -125,7 +125,7 @@ func _build_interface() -> void:
     status_label = _label("Твій хід.", 16, Color("#d8c8b7"))
     status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     root.add_child(status_label)
-    log_label = _label("У цьому казино кожен вибір має наслідки.", 13, Color("#947f70"))
+    log_label = _label("У цій залі кожен вибір має наслідки.", 13, Color("#947f70"))
     log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     root.add_child(log_label)
 
@@ -181,14 +181,14 @@ func _new_match() -> void:
             child.queue_free()
     player_stamina = STARTING_STAMINA
     rival_stamina = STARTING_STAMINA
-    tokens = 20
+    score = 0
     round_index = 0
     player_wins = 0
     rival_wins = 0
     eye_used = false
     match_over = false
     busy = false
-    log_label.text = "Матч розпочато. Ставка раунду: %d жетонів." % ROUND_STAKE
+    log_label.text = "Матч розпочато. Нагорода за перемогу в раунді: %d очок." % ROUND_REWARD
     _start_round()
 
 func _start_round() -> void:
@@ -218,7 +218,7 @@ func _start_round() -> void:
 func _refresh_ui() -> void:
     round_label.text = "РАУНД %d / %d" % [round_index, MATCH_ROUNDS]
     stamina_label.text = "ТВОЯ ВИТРИВАЛІСТЬ  %d     СУПЕРНИК  %d" % [player_stamina, rival_stamina]
-    token_label.text = "ЖЕТОНИ  %d" % tokens
+    token_label.text = "ОЧКИ  %d" % score
     eye_button.disabled = eye_used or match_over
     for child in hand_box.get_children():
         child.queue_free()
@@ -289,12 +289,12 @@ func _choose_card(index: int) -> void:
         player_wins += 1
         rival_stamina = max(0, rival_stamina - 1)
         tokens += ROUND_STAKE
-        result = "Ти виграв раунд. +%d жетонів." % ROUND_STAKE
+        result = "Ти виграв раунд. +%d очок." % ROUND_STAKE
     elif r_power > p_power:
         rival_wins += 1
         player_stamina = max(0, player_stamina - 1)
         tokens = max(0, tokens - ROUND_STAKE)
-        result = "Суперник виграв раунд. Втрачено %d жетонів." % ROUND_STAKE
+        result = "Суперник виграв раунд. Цього разу без очок." % ROUND_STAKE
     else:
         result = "Нічия. Ніхто не отримує переваги."
     log_label.text = "%s  |  %s проти %s" % [result, player_card.name, rival_card.name]
@@ -344,13 +344,13 @@ func _finish_match() -> void:
         if child is Button:
             child.disabled = true
     if player_stamina > rival_stamina:
-        status_label.text = "ТИ ПЕРЕМІГ. Казино запам'ятало твій вибір."
-        tokens += 10
+        status_label.text = "ТИ ПЕРЕМІГ. Зала запам'ятала твій вибір."
+        score += 10
     elif rival_stamina > player_stamina:
         status_label.text = "ТИ ПРОГРАВ. Новий матч почнеться за 3 секунди."
         tokens = max(0, tokens - ROUND_STAKE)
     else:
-        status_label.text = "НІЧИЯ. Казино не віддає перевагу нікому."
+        status_label.text = "НІЧИЯ. Зала не віддає перевагу нікому."
     log_label.text = "Результат: %d перемог проти %d." % [player_wins, rival_wins]
     _refresh_ui()
     if player_stamina < rival_stamina:
